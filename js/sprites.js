@@ -177,10 +177,12 @@ function drawTree(c, kind, sc, v, theme) {
     var rs = kind === 'rock' ? 1 : 0.42;
     c.scale(rs, rs);
     c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(5, 10, 24, 13, 0, 0, TAU); c.fill();
-    c.fillStyle = theme.bg === '#d9a441' ? '#b08a52' : '#7c8794';
+    var snowRock = theme.bg === '#dfe9f4';
+    c.fillStyle = theme.bg === '#d9a441' ? '#b08a52' : snowRock ? '#8fa0b5' : '#7c8794';
     c.beginPath(); c.moveTo(-22, 10); c.lineTo(-14, -14); c.lineTo(4, -20); c.lineTo(20, -6); c.lineTo(16, 12); c.closePath(); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.18)';
+    c.fillStyle = snowRock ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.18)';
     c.beginPath(); c.moveTo(-14, -14); c.lineTo(4, -20); c.lineTo(0, -4); c.closePath(); c.fill();
+    if (snowRock) { c.fillStyle = '#f6fbff'; c.beginPath(); c.moveTo(-14, -14); c.lineTo(4, -20); c.lineTo(10, -13); c.lineTo(-6, -8); c.closePath(); c.fill(); }
   } else if (kind === 'post') {
     c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(-3, 2, 10, 5);
     c.fillStyle = '#e8eef6'; c.fillRect(-3, -14, 6, 18);
@@ -189,6 +191,53 @@ function drawTree(c, kind, sc, v, theme) {
     c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(3, 5, 10, 6, 0, 0, TAU); c.fill();
     c.fillStyle = '#ff6b6b'; c.beginPath(); c.arc(0, -3, 8, 0, TAU); c.fill();
     c.fillStyle = '#fff'; c.fillRect(-8, -5, 16, 4);
+  } else if (kind === 'snowpine') {
+    // 雪松：三层塔形 + 每层积雪檐口 + 高光与雪点，比绿松更精致
+    c.fillStyle = 'rgba(90,120,160,.28)'; c.beginPath(); c.ellipse(6, 8, 22, 14, 0, 0, TAU); c.fill();
+    c.fillStyle = '#5d4630'; c.fillRect(-3, -2, 6, 12);
+    var tiers = [[34, -8, '#28505f'], [28, 2, '#2f6172'], [21, 12, '#3a7486']];
+    for (i = 0; i < 3; i++) {
+      var tw = tiers[i][0], ty = tiers[i][1];
+      c.fillStyle = tiers[i][2];
+      c.beginPath(); c.moveTo(0, ty - 26); c.lineTo(tw, ty); c.lineTo(-tw, ty); c.closePath(); c.fill();
+      c.fillStyle = '#f6fbff';
+      c.beginPath(); c.moveTo(0, ty - 26); c.lineTo(tw * .82, ty - 5);
+      c.quadraticCurveTo(tw * .4, ty - 10, 0, ty - 6);
+      c.quadraticCurveTo(-tw * .4, ty - 10, -tw * .82, ty - 5); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.5)';
+      c.beginPath(); c.moveTo(0, ty - 26); c.lineTo(-tw * .5, ty - 9); c.lineTo(0, ty - 12); c.closePath(); c.fill();
+    }
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, -60, 3.4, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.85)';
+    for (i = 0; i < 4; i++) { a = v * TAU + i * 1.7; c.beginPath(); c.arc(Math.cos(a) * (8 + i * 4), -4 - i * 12, 1.6, 0, TAU); c.fill(); }
+  } else if (kind === 'snowround') {
+    // 雪覆圆树：白冠 + 底部冷影 + 顶部高光
+    c.fillStyle = 'rgba(90,120,160,.28)'; c.beginPath(); c.ellipse(6, 8, 22, 14, 0, 0, TAU); c.fill();
+    c.fillStyle = '#5d4630'; c.fillRect(-3, -2, 6, 12);
+    c.fillStyle = '#e8f1fa';
+    c.beginPath(); c.arc(-9, -6, 14, 0, TAU); c.arc(9, -4, 13, 0, TAU); c.arc(0, -16, 15, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(150,180,215,.35)';
+    c.beginPath(); c.arc(-9, -1, 10, 0, Math.PI); c.arc(9, 1, 9, 0, Math.PI); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(-3, -19, 8, 0, TAU); c.fill();
+  } else if (kind === 'crystal') {
+    // 冰晶簇：三根半透明冰棱 + 白色棱线 + 地面光晕
+    c.fillStyle = 'rgba(120,200,255,.16)'; c.beginPath(); c.ellipse(0, 8, 20, 10, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(90,120,160,.25)'; c.beginPath(); c.ellipse(4, 8, 16, 8, 0, 0, TAU); c.fill();
+    var shards = [[-9, 26, 7], [2, 38, 9], [11, 22, 6]];
+    for (i = 0; i < 3; i++) {
+      var sx = shards[i][0], shh = shards[i][1], sw = shards[i][2];
+      c.fillStyle = i === 1 ? 'rgba(150,220,255,.9)' : 'rgba(120,195,245,.8)';
+      c.beginPath(); c.moveTo(sx - sw, 8); c.lineTo(sx, 8 - shh); c.lineTo(sx + sw, 8); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.75)';
+      c.beginPath(); c.moveTo(sx - sw * .4, 8); c.lineTo(sx, 8 - shh); c.lineTo(sx, 8); c.closePath(); c.fill();
+    }
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(2, -30, 1.8, 0, TAU); c.fill();
+  } else if (kind === 'snowpost') {
+    // 雪堆路标：圆头雪桩 + 红带 + 顶雪
+    c.fillStyle = 'rgba(90,120,160,.25)'; c.beginPath(); c.ellipse(2, 5, 9, 5, 0, 0, TAU); c.fill();
+    c.fillStyle = '#f4f8fc'; roundRect(c, -4, -14, 8, 19, 4); c.fill();
+    c.fillStyle = '#e04b4b'; c.fillRect(-4, -8, 8, 5);
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, -14, 4.4, 0, TAU); c.fill();
   }
   c.restore();
 }
@@ -266,6 +315,80 @@ function drawLandmark(c, L) {
       c.beginPath(); c.moveTo(0, -8); c.arc(0, -8, 40, i / 8 * TAU, (i + 1) / 8 * TAU); c.closePath(); c.fill();
     }
     c.fillStyle = '#e8d5a3'; c.beginPath(); c.ellipse(-40, 30, 26, 12, .3, 0, TAU); c.fill();
+  } else if (k === 'chalet') {
+    // 高山木屋：原木墙 + 厚雪屋顶 + 暖窗 + 炊烟
+    c.fillStyle = '#7a5230'; roundRect(c, -46, -8, 92, 46, 5); c.fill();
+    c.strokeStyle = 'rgba(60,38,20,.5)'; c.lineWidth = 2;
+    for (i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-46, 2 + i * 10); c.lineTo(46, 2 + i * 10); c.stroke(); }
+    c.fillStyle = '#5d3d22'; c.beginPath(); c.moveTo(-54, -8); c.lineTo(0, -46); c.lineTo(54, -8); c.closePath(); c.fill();
+    c.fillStyle = '#f6fbff'; c.beginPath(); c.moveTo(-54, -8); c.lineTo(0, -46); c.lineTo(54, -8);
+    c.lineTo(46, -8); c.lineTo(0, -38); c.lineTo(-46, -8); c.closePath(); c.fill();
+    c.fillStyle = '#f6fbff'; roundRect(c, -56, -12, 112, 8, 4); c.fill();
+    c.fillStyle = '#ffd98a'; roundRect(c, -30, 4, 20, 18, 3); c.fill(); roundRect(c, 10, 4, 20, 18, 3); c.fill();
+    c.strokeStyle = '#5d3d22'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-20, 4); c.lineTo(-20, 22); c.moveTo(-30, 13); c.lineTo(-10, 13);
+    c.moveTo(20, 4); c.lineTo(20, 22); c.moveTo(10, 13); c.lineTo(30, 13); c.stroke();
+    c.fillStyle = '#4a3018'; roundRect(c, -8, 12, 16, 26, 3); c.fill();
+    c.fillStyle = '#8c6a4a'; c.fillRect(26, -40, 10, 16);
+    c.fillStyle = '#f6fbff'; c.fillRect(24, -44, 14, 5);
+    c.fillStyle = 'rgba(255,255,255,.5)';
+    c.beginPath(); c.arc(31, -52, 4, 0, TAU); c.arc(35, -60, 5, 0, TAU); c.arc(30, -68, 6, 0, TAU); c.fill();
+  } else if (k === 'snowlodge') {
+    // 雪顶旅馆：双层主楼 + 连续雪檐 + 一排暖窗 + 门口红灯
+    c.fillStyle = '#9aa7b8'; roundRect(c, -60, -18, 120, 56, 6); c.fill();
+    c.fillStyle = '#b8c4d4'; roundRect(c, -44, -44, 88, 30, 5); c.fill();
+    c.fillStyle = '#f6fbff';
+    c.beginPath(); c.moveTo(-52, -44); c.lineTo(0, -72); c.lineTo(52, -44); c.closePath(); c.fill();
+    roundRect(c, -64, -22, 128, 8, 4); c.fill();
+    c.fillStyle = '#ffd98a';
+    for (i = -2; i <= 2; i++) { roundRect(c, i * 22 - 7, -6, 14, 16, 3); c.fill(); }
+    roundRect(c, -30, -38, 14, 12, 3); c.fill(); roundRect(c, -7, -38, 14, 12, 3); c.fill(); roundRect(c, 16, -38, 14, 12, 3); c.fill();
+    c.fillStyle = '#3c4656'; roundRect(c, -10, 16, 20, 22, 3); c.fill();
+    c.fillStyle = '#e04b4b'; c.beginPath(); c.arc(-16, 12, 3, 0, TAU); c.arc(16, 12, 3, 0, TAU); c.fill();
+  } else if (k === 'cablecar') {
+    // 缆车站：支架 + 斜缆绳 + 两节吊厢
+    c.fillStyle = '#6b7686'; c.fillRect(-64, -60, 8, 96); c.fillRect(56, -60, 8, 96);
+    c.fillStyle = '#f6fbff'; c.fillRect(-66, -64, 12, 6); c.fillRect(54, -64, 12, 6);
+    c.strokeStyle = '#39424e'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(-60, -56); c.quadraticCurveTo(0, -40, 60, -56); c.stroke();
+    var cabins = [[-24, -49, '#e04b4b'], [22, -49, '#46a0ff']];
+    for (i = 0; i < 2; i++) {
+      var cbx = cabins[i][0], cby = cabins[i][1];
+      c.strokeStyle = '#39424e'; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(cbx, cby); c.lineTo(cbx, cby + 10); c.stroke();
+      c.fillStyle = cabins[i][2]; roundRect(c, cbx - 12, cby + 10, 24, 22, 5); c.fill();
+      c.fillStyle = '#dff2ff'; roundRect(c, cbx - 8, cby + 14, 16, 9, 3); c.fill();
+      c.fillStyle = '#f6fbff'; roundRect(c, cbx - 12, cby + 8, 24, 5, 2); c.fill();
+    }
+    c.fillStyle = '#8c97a8'; roundRect(c, -20, 24, 40, 14, 4); c.fill();
+  } else if (k === 'snowman') {
+    // 大雪人：三球身 + 围巾礼帽 + 胡萝卜鼻 + 树枝手
+    c.fillStyle = 'rgba(90,120,160,.3)'; c.beginPath(); c.ellipse(6, 34, 34, 12, 0, 0, TAU); c.fill();
+    c.fillStyle = '#eef5fc'; c.beginPath(); c.arc(0, 16, 26, 0, TAU); c.fill();
+    c.fillStyle = '#f6fbff'; c.beginPath(); c.arc(0, -14, 19, 0, TAU); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, -40, 13, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(150,180,215,.3)'; c.beginPath(); c.arc(6, 20, 18, -.4, 1.6); c.arc(5, -12, 13, -.4, 1.6); c.fill();
+    c.strokeStyle = '#5d4630'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-18, -16); c.lineTo(-36, -28); c.moveTo(-30, -24); c.lineTo(-34, -34);
+    c.moveTo(18, -16); c.lineTo(36, -28); c.moveTo(30, -24); c.lineTo(34, -34); c.stroke();
+    c.fillStyle = '#e04b4b'; roundRect(c, -12, -28, 24, 7, 3); c.fill(); c.fillRect(4, -24, 7, 16);
+    c.fillStyle = '#2b3444'; roundRect(c, -10, -58, 20, 10, 2); c.fill(); c.fillRect(-14, -50, 28, 4);
+    c.fillStyle = '#20262e'; c.beginPath(); c.arc(-4, -42, 1.8, 0, TAU); c.arc(4, -42, 1.8, 0, TAU); c.fill();
+    c.fillStyle = '#f4a261'; c.beginPath(); c.moveTo(0, -40); c.lineTo(12, -37); c.lineTo(0, -36); c.closePath(); c.fill();
+    c.fillStyle = '#20262e';
+    for (i = 0; i < 3; i++) { c.beginPath(); c.arc(0, -10 + i * 10, 1.8, 0, TAU); c.fill(); }
+  } else if (k === 'icearch') {
+    // 冰拱门：半透明冰柱 + 拱梁 + 垂挂冰锥 + 棱面高光
+    c.fillStyle = 'rgba(140,205,250,.85)';
+    roundRect(c, -58, -26, 22, 66, 8); c.fill(); roundRect(c, 36, -26, 22, 66, 8); c.fill();
+    c.fillStyle = 'rgba(170,225,255,.9)'; roundRect(c, -62, -44, 124, 22, 10); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.65)';
+    c.fillRect(-54, -22, 5, 56); c.fillRect(40, -22, 5, 56); c.fillRect(-58, -40, 116, 5);
+    c.fillStyle = 'rgba(190,235,255,.9)';
+    for (i = -2; i <= 2; i++) {
+      c.beginPath(); c.moveTo(i * 24 - 5, -22); c.lineTo(i * 24, -8 + (i % 2 ? 4 : 0)); c.lineTo(i * 24 + 5, -22); c.closePath(); c.fill();
+    }
+    c.fillStyle = '#f6fbff'; roundRect(c, -64, -48, 128, 7, 3); c.fill();
   }
   c.restore();
 }

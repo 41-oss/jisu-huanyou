@@ -451,6 +451,16 @@ function renderWorld() {
       } else if (map.id === 'beach') {
         ctx.fillStyle = 'rgba(255,255,255,.28)';
         ctx.beginPath(); ctx.ellipse(0, 0, f.w / 2, f.h / 2, 0, 0, TAU); ctx.fill();
+      } else if (map.id === 'snow') {
+        ctx.fillStyle = 'rgba(255,255,255,.5)';
+        ctx.beginPath(); ctx.ellipse(0, 0, f.w / 2, f.h / 2, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(160,190,225,.35)'; ctx.lineWidth = 2.5;
+        for (var si = 0; si < 3; si++) {
+          ctx.beginPath();
+          ctx.moveTo(-f.w * .32, -f.h * .2 + si * f.h * .2);
+          ctx.quadraticCurveTo(0, -f.h * .32 + si * f.h * .2, f.w * .32, -f.h * .2 + si * f.h * .2);
+          ctx.stroke();
+        }
       } else {
         ctx.fillStyle = map.id === 'rain' ? 'rgba(30,90,55,.5)' : (f.v > .5 ? 'rgba(196,178,74,.55)' : 'rgba(120,170,70,.5)');
         roundRect(ctx, -f.w / 2, -f.h / 2, f.w, f.h, 18); ctx.fill();
@@ -469,12 +479,17 @@ function renderWorld() {
       var w = obj.water;
       if (dist2(w.x, w.y, cam.x, cam.y) > vr2 + w.rx * w.rx * 1.4) continue;
       ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.rot);
-      ctx.fillStyle = map.id === 'beach' ? '#2fa8d8' : map.id === 'rain' ? '#2b6f6a' : map.id === 'desert' ? '#3f8f9e' : '#3f7fbf';
+      ctx.fillStyle = map.id === 'beach' ? '#2fa8d8' : map.id === 'rain' ? '#2b6f6a' : map.id === 'desert' ? '#3f8f9e' : map.id === 'snow' ? '#a9cfe8' : '#3f7fbf';
       ctx.beginPath(); ctx.ellipse(0, 0, w.rx, w.ry, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.18)';
       ctx.beginPath(); ctx.ellipse(-w.rx * .2, -w.ry * .25, w.rx * .55, w.ry * .3, 0, 0, TAU); ctx.fill();
       ctx.strokeStyle = map.id === 'beach' ? 'rgba(255,255,255,.6)' : 'rgba(220,240,255,.35)';
       ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, 0, w.rx - 3, w.ry - 3, 0, 0, TAU); ctx.stroke();
+      if (map.id === 'snow') {
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-w.rx * .5, -w.ry * .1); ctx.lineTo(-w.rx * .1, w.ry * .15); ctx.lineTo(w.rx * .3, -w.ry * .2); ctx.lineTo(w.rx * .55, w.ry * .1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-w.rx * .1, w.ry * .15); ctx.lineTo(w.rx * .05, w.ry * .5); ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -546,7 +561,8 @@ function renderWorld() {
       if (dist2(it.x, it.y, cam.x, cam.y) > vr2 + 20000) continue;
       if (it.kind && (it.kind === 'windmill' || it.kind === 'barn' || it.kind === 'silo' || it.kind === 'pyramid' ||
           it.kind === 'tent' || it.kind === 'arch' || it.kind === 'temple' || it.kind === 'hut' ||
-          it.kind === 'bridge' || it.kind === 'lighthouse' || it.kind === 'pier' || it.kind === 'umbrella')) {
+          it.kind === 'bridge' || it.kind === 'lighthouse' || it.kind === 'pier' || it.kind === 'umbrella' ||
+          it.kind === 'chalet' || it.kind === 'snowlodge' || it.kind === 'cablecar' || it.kind === 'snowman' || it.kind === 'icearch')) {
         SP.drawLandmark(ctx, it);
       } else {
         ctx.save(); ctx.translate(it.x, it.y);
@@ -588,7 +604,7 @@ function drawParticles(top) {
     if (isTop !== top) continue;
     var a = clamp(p.life / p.max, 0, 1);
     if (p.c === 'smoke') ctx.fillStyle = 'rgba(225,228,235,' + (a * .42).toFixed(3) + ')';
-    else if (p.c === 'dust') ctx.fillStyle = 'rgba(200,175,120,' + (a * .5).toFixed(3) + ')';
+    else if (p.c === 'dust') ctx.fillStyle = (MAPS[G.mapIdx].id === 'snow' ? 'rgba(240,248,255,' : 'rgba(200,175,120,') + (a * .5).toFixed(3) + ')';
     else ctx.fillStyle = 'rgba(150,220,255,' + (a * .8).toFixed(3) + ')';
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (p.c === 'smoke' || p.c === 'dust' ? (2 - a) : a), 0, TAU); ctx.fill();
   }
@@ -977,7 +993,7 @@ function drawResult(zones) {
   var allDone = fi.win && G.mapIdx === MAPS.length - 1;
   var w = Math.min(560 * U, VW - 30 * U), h = 280 * U, x = VW / 2 - w / 2, y = VH / 2 - h / 2;
   panel(x, y, w, h, 18 * U, 0.95);
-  txt(fi.win ? (allDone ? '四境全通关！' : '关卡完成') : '时间耗尽', VW / 2, y + 30 * U, 22 * U, fi.win ? '#7ef0c0' : '#ff9b9b', 'center', 800);
+  txt(fi.win ? (allDone ? MAPS.length + ' 境全通关！' : '关卡完成') : '时间耗尽', VW / 2, y + 30 * U, 22 * U, fi.win ? '#7ef0c0' : '#ff9b9b', 'center', 800);
   txt(map.name + ' · ' + CARS[G.carIdx].name + (fi.record ? ' · 新纪录！' : ''), VW / 2, y + 56 * U, 11 * U, fi.record ? '#7ef0c0' : '#8fdcff', 'center', 700);
   txt(fi.win ? stars(fi.stars) : '☆☆☆', VW / 2, y + 86 * U, 26 * U, '#ffd166', 'center', 800);
   var boxes = [
@@ -995,7 +1011,7 @@ function drawResult(zones) {
     txt(boxes[i][1], bx + bw2 / 2, y + 146 * U, 13 * U, '#eef3fb', 'center', 800);
   }
   var tip = fi.win
-    ? (allDone ? '你已征服全部四张地图，可换车型重刷更快圈速。' : (fi.record ? '新纪录！下一张地图已解锁。' : '通关成功，试试更激进的漂移路线刷新纪录。'))
+    ? (allDone ? '你已征服全部 ' + MAPS.length + ' 张地图，可换车型重刷更快圈速。' : (fi.record ? '新纪录！下一张地图已解锁。' : '通关成功，试试更激进的漂移路线刷新纪录。'))
     : '提示：漂移积攒氮气，出弯立刻放氮气；宽路面无障碍，可大胆走内线切弯。';
   txt(tip, VW / 2, y + 184 * U, 10.5 * U, '#8fa6c6', 'center', 600);
   var bh = 40 * U, by2 = y + h - 60 * U;

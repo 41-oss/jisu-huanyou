@@ -118,6 +118,18 @@ var MAPS = [
            [-1000,2600],[-1700,1900],[-1500,1050],[-2000,350],[-1300,-260],[-500,-100]],
     width: 244, limit: 330,
     decor: { trees: ['palm','palm','bush'], rocks: 0.5, fields: 4, water: 7, buildings: ['lighthouse','pier','umbrella'], landmarks: 7 }
+  },
+  {
+    id: 'snow', name: '霜雪冰峰', tag: '第 5 关 · 巅峰', seed: 20261201, laps: 2,
+    desc: '雪峰冰湖之间超长环线，雪松、冰晶与木屋点缀，两圈征服冰峰。',
+    theme: { bg: '#dfe9f4', bg2: '#eef4fb', patch: ['#f7fbff', '#c9d9ec', '#e4eef8'],
+      road: '#475061', road2: '#3d4553', edge: '#ffffff', dash: '#7fd0ff', dirt: '#f2f7fc' },
+    ctrl: [[0,0],[1100,-240],[2200,-120],[3300,-420],[4300,60],[4700,800],[4100,1300],
+           [4600,2000],[3900,2600],[4300,3300],[3400,3700],[2500,3400],[1700,3800],
+           [800,3500],[-100,3800],[-1000,3400],[-1600,2700],[-1200,2000],[-1900,1400],
+           [-1500,700],[-2100,100],[-1400,-300],[-600,-140]],
+    width: 244, limit: 400,
+    decor: { trees: ['snowpine','snowpine','snowround','crystal'], rocks: 0.9, fields: 12, water: 4, buildings: ['chalet','snowlodge','cablecar','snowman','icearch'], landmarks: 8 }
   }
 ];
 
@@ -232,7 +244,7 @@ function buildScenery(track, map) {
       }
       if (i % 9 === 0) {
         var o2 = hw + 16;
-        var deco = map.id === 'desert' ? 'rocksmall' : map.id === 'beach' ? 'buoy' : 'post';
+        var deco = map.id === 'desert' ? 'rocksmall' : map.id === 'beach' ? 'buoy' : map.id === 'snow' ? 'snowpost' : 'post';
         items.push({ x: p.x + p.nx * o2 * side, y: p.y + p.ny * o2 * side, kind: deco, sc: 1, rot: p.ang, v: rnd() });
       }
     }
@@ -241,7 +253,7 @@ function buildScenery(track, map) {
       items.push({ x: p.x + p.nx * ro * rs, y: p.y + p.ny * ro * rs, kind: 'rock', sc: 1 + rnd() * 2.2, rot: rnd() * TAU, v: rnd() });
     }
   }
-  var fill = map.id === 'rain' ? 420 : map.id === 'plain' ? 300 : 200;
+  var fill = map.id === 'rain' ? 420 : map.id === 'snow' ? 380 : map.id === 'plain' ? 300 : 200;
   for (i = 0; i < fill; i++) {
     x = lerp(B.minX, B.maxX, rnd()); y = lerp(B.minY, B.maxY, rnd());
     if (!awayFromRoad(x, y, hw + 120)) continue;
