@@ -30,7 +30,13 @@ function zoneAt(x, y) {
   // 后加入的优先（上层覆盖下层）
   for (var i = hitZones.length - 1; i >= 0; i--) {
     var z = hitZones[i];
-    if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return z;
+    if (z.r !== undefined) {
+      // 圆形热区：弧形排布时矩形包围盒会互相压住，必须按圆判定
+      var dx = x - z.cx, dy = y - z.cy;
+      if (dx * dx + dy * dy <= z.r * z.r) return z;
+    } else if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) {
+      return z;
+    }
   }
   return null;
 }

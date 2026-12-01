@@ -834,34 +834,49 @@ function drawHUD(zones) {
   if (G.car.drifting) txt('DRIFT +' + Math.round(G.driftScore), VW / 2, ny - 12 * U, 12 * U, '#ffd166', 'center', 800);
 }
 
-/* SECTION: ui-touch */
+/* SECTION: ui-touch
+ * 布局原则：以拇指自然落点为圆心做弧形排布，不再排成一长条横排。
+ * 右手拇指自然停在右下角，故「油门」放最靠角落且半径最大（常按、要稳）；
+ * 刹车在油门正上方（拇指上抬即可），氮气在油门左侧，漂移再往左上，
+ * 四个键沿弧线展开，拇指小幅移动就能覆盖，不用横着找键。
+ * 全部改为圆形按钮 + 圆形命中判定，矩形包围盒会互相压住导致误触。
+ */
 function drawTouch(zones) {
-  var pad = 12 * U;
-  var big = 64 * U, small = 52 * U, gap = 10 * U;
-  var by = VH - pad - big;
-  // 左：方向
-  touchBtn(zones, 'left', pad, by, big, big, '◀', IN.isHeld('left'), '#46a0ff');
-  touchBtn(zones, 'right', pad + big + gap, by, big, big, '▶', IN.isHeld('right'), '#46a0ff');
-  // 右：漂移 氮气 刹车 油门
-  var rx = VW - pad - big;
-  touchBtn(zones, 'gas', rx, by, big, big, '油门', IN.isHeld('gas'), '#46a0ff');
-  rx -= small + gap;
-  touchBtn(zones, 'brake', rx, VH - pad - small, small, small, '刹车', IN.isHeld('brake'), '#ff7a5a');
-  rx -= small + gap;
-  touchBtn(zones, 'nitro', rx, VH - pad - small, small, small, '氮气', IN.isHeld('nitro'), '#965aff');
-  rx -= small + gap;
-  touchBtn(zones, 'drift', rx, VH - pad - small, small, small, '漂移', IN.isHeld('drift'), '#ffaa3c');
+  var pad = 14 * U;
+  var gR = 50 * U;   // 油门：最大、最靠角落
+  var bR = 34 * U;   // 刹车
+  var nR = 34 * U;   // 氮气
+  var dR = 36 * U;   // 漂移
+
+  // —— 右手组 ——
+  var gx = VW - pad - gR, gy = VH - pad - gR;
+  touchCircle(zones, 'gas', gx, gy, gR, '油门', IN.isHeld('gas'), '#46a0ff');
+  // 刹车：油门正上方
+  touchCircle(zones, 'brake', gx, gy - gR - 10 * U - bR, bR, '刹车', IN.isHeld('brake'), '#ff7a5a');
+  // 氮气：油门左侧
+  var nx = gx - gR - 12 * U - nR, ny = gy + gR * 0.12;
+  touchCircle(zones, 'nitro', nx, ny, nR, '氮气', IN.isHeld('nitro'), '#965aff');
+  // 漂移：氮气再往左上，形成弧线
+  touchCircle(zones, 'drift', nx - 10 * U, ny - nR - 12 * U - dR, dR, '漂移', IN.isHeld('drift'), '#ffaa3c');
+
+  // —— 左手组：转向 ——
+  var sR = 46 * U;
+  var lx = pad + sR, ly = VH - pad - sR;
+  touchCircle(zones, 'left', lx, ly, sR, '◀', IN.isHeld('left'), '#46a0ff');
+  touchCircle(zones, 'right', lx + sR * 2 + 14 * U, ly, sR, '▶', IN.isHeld('right'), '#46a0ff');
 }
-function touchBtn(zones, act, x, y, w, h, label, active, color) {
-  ctx.fillStyle = active ? color : 'rgba(16,24,40,.6)';
-  ctx.globalAlpha = active ? 0.75 : 1;
-  roundRect(ctx, x, y, w, h, 16 * U); ctx.fill();
+function touchCircle(zones, act, cx, cy, r, label, active, color) {
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
+  ctx.globalAlpha = active ? 0.8 : 1;
+  ctx.fillStyle = active ? color : 'rgba(16,24,40,.55)';
+  ctx.fill();
   ctx.globalAlpha = 1;
-  ctx.strokeStyle = active ? '#bfe6ff' : 'rgba(150,200,255,.3)';
-  ctx.lineWidth = 1.5;
-  roundRect(ctx, x, y, w, h, 16 * U); ctx.stroke();
-  txt(label, x + w / 2, y + h / 2 + 1, (w > 56 * U ? 16 : 13) * U, '#dfeaf8', 'center', 800);
-  zones.push({ x: x - 6 * U, y: y - 6 * U, w: w + 12 * U, h: h + 12 * U, hold: act });
+  ctx.strokeStyle = active ? '#bfe6ff' : 'rgba(150,200,255,.32)';
+  ctx.lineWidth = active ? 2.5 : 1.5;
+  ctx.stroke();
+  txt(label, cx, cy + 1, (r > 42 * U ? 17 : 14) * U, '#dfeaf8', 'center', 800);
+  // 命中半径略放大，容忍拇指落点偏差
+  zones.push({ cx: cx, cy: cy, r: r + 6 * U, hold: act });
 }
 
 /* SECTION: ui-overlays */
