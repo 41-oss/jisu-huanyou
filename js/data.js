@@ -83,7 +83,8 @@ var MAPS = [
     ctrl: [[0,0],[900,-160],[1750,-60],[2350,420],[2500,1150],[2100,1750],[1350,1950],
            [650,1780],[120,1980],[-560,1820],[-1050,1250],[-1150,520],[-780,-40],[-350,140]],
     width: 250, limit: 210,
-    decor: { trees: ['round','round','pine'], rocks: 0.3, fields: 16, water: 2, buildings: ['windmill','barn','silo'], landmarks: 5 }
+    decor: { trees: ['round','round','pine'], rocks: 0.3, fields: 16, water: 2, buildings: ['windmill','barn','silo'], landmarks: 5,
+      curb: 'post', fill: 300, fieldStyle: 'crop', waterColor: '#3f7fbf' }
   },
   {
     id: 'desert', name: '赤金沙海', tag: '第 2 关 · 进阶', seed: 77120345, laps: 2,
@@ -94,7 +95,8 @@ var MAPS = [
            [2750,2400],[1900,2600],[1150,2300],[600,2650],[-250,2500],[-900,1950],
            [-1250,1150],[-900,420],[-1350,-150],[-700,-500],[-200,-260]],
     width: 236, limit: 250,
-    decor: { trees: ['cactus','palmDry'], rocks: 1.6, fields: 8, water: 1, buildings: ['pyramid','tent','arch'], landmarks: 6 }
+    decor: { trees: ['cactus','palmDry'], rocks: 1.6, fields: 8, water: 1, buildings: ['pyramid','tent','arch'], landmarks: 6,
+      curb: 'rocksmall', fill: 200, fieldStyle: 'dune', waterColor: '#3f8f9e' }
   },
   {
     id: 'rain', name: '幽碧雨林', tag: '第 3 关 · 挑战', seed: 51508822, laps: 2,
@@ -106,7 +108,8 @@ var MAPS = [
            [50,2700],[-500,2950],[-1150,2400],[-800,1750],[-1400,1200],[-1000,520],
            [-1450,-100],[-750,-520],[-250,-200]],
     width: 224, limit: 300,
-    decor: { trees: ['jungle','jungle','fern','pine'], rocks: 0.8, fields: 6, water: 5, buildings: ['temple','hut','bridge'], landmarks: 6 }
+    decor: { trees: ['jungle','jungle','fern','pine'], rocks: 0.8, fields: 6, water: 5, buildings: ['temple','hut','bridge'], landmarks: 6,
+      curb: 'post', fill: 420, fieldStyle: 'swamp', waterColor: '#2b6f6a' }
   },
   {
     id: 'beach', name: '碧波沙滩', tag: '第 4 关 · 大师', seed: 90330714, laps: 3,
@@ -117,7 +120,8 @@ var MAPS = [
            [4100,2100],[3400,2700],[2400,2500],[1600,2900],[700,2650],[-100,2950],
            [-1000,2600],[-1700,1900],[-1500,1050],[-2000,350],[-1300,-260],[-500,-100]],
     width: 244, limit: 330,
-    decor: { trees: ['palm','palm','bush'], rocks: 0.5, fields: 4, water: 7, buildings: ['lighthouse','pier','umbrella'], landmarks: 7 }
+    decor: { trees: ['palm','palm','bush'], rocks: 0.5, fields: 4, water: 7, buildings: ['lighthouse','pier','umbrella'], landmarks: 7,
+      curb: 'buoy', fill: 200, fieldStyle: 'sand', waterColor: '#2fa8d8', waterEdge: 'rgba(255,255,255,.6)' }
   },
   {
     id: 'snow', name: '霜雪冰峰', tag: '第 5 关 · 巅峰', seed: 20261201, laps: 2,
@@ -129,7 +133,8 @@ var MAPS = [
            [800,3500],[-100,3800],[-1000,3400],[-1600,2700],[-1200,2000],[-1900,1400],
            [-1500,700],[-2100,100],[-1400,-300],[-600,-140]],
     width: 244, limit: 400,
-    decor: { trees: ['snowpine','snowpine','snowround','crystal'], rocks: 0.9, fields: 12, water: 4, buildings: ['chalet','snowlodge','cablecar','snowman','icearch'], landmarks: 8 }
+    decor: { trees: ['snowpine','snowpine','snowround','crystal'], rocks: 0.9, fields: 12, water: 4, buildings: ['chalet','snowlodge','cablecar','snowman','icearch'], landmarks: 8,
+      curb: 'snowpost', fill: 380, fieldStyle: 'snow', waterColor: '#a9cfe8', ice: true }
   }
 ];
 
@@ -150,6 +155,7 @@ function catmull(pts, per) {
 }
 
 function buildTrack(map) {
+  map = normalizeMap(map);
   var pts = catmull(map.ctrl, 22);
   var n = pts.length, len = 0, i;
   for (i = 0; i < n; i++) {
@@ -204,7 +210,44 @@ function nearestIdx(track, x, y, hint) {
 }
 
 /* SECTION: scenery */
+// 补齐地图配置缺省值：新增地图即使漏写 decor 字段也不会崩溃，
+// 而是退化为通用样式。所有硬编码的 map.id 判断已改为读这些字段。
+function normalizeMap(map) {
+  var m = map;
+  m.decor = m.decor || {};
+  var d = m.decor;
+  if (!Array.isArray(d.trees) || !d.trees.length) d.trees = ['round'];
+  if (!Array.isArray(d.buildings) || !d.buildings.length) d.buildings = ['windmill'];
+  if (typeof d.rocks !== 'number') d.rocks = 0.5;
+  if (typeof d.fields !== 'number') d.fields = 6;
+  if (typeof d.water !== 'number') d.water = 2;
+  if (typeof d.landmarks !== 'number') d.landmarks = 4;
+  if (typeof d.curb !== 'string') d.curb = 'post';
+  if (typeof d.fill !== 'number') d.fill = 240;
+  if (typeof d.fieldStyle !== 'string') d.fieldStyle = 'crop';
+  if (typeof d.waterColor !== 'string') d.waterColor = '#3f7fbf';
+  if (typeof d.waterEdge !== 'string') d.waterEdge = 'rgba(220,240,255,.35)';
+  d.ice = !!d.ice;
+  var t = m.theme || (m.theme = {});
+  // 冰面/雪地标记同时挂在主题上，绘制层通过 theme 也能读到
+  t.ice = d.ice;
+  if (!Array.isArray(t.patch) || t.patch.length < 3) t.patch = ['#7cbb59', '#437c31', '#69ab4c'];
+  if (typeof t.bg !== 'string') t.bg = '#4e8b3a';
+  if (typeof t.road !== 'string') t.road = '#3c4048';
+  if (typeof t.road2 !== 'string') t.road2 = '#33373e';
+  if (typeof t.edge !== 'string') t.edge = '#e9eef5';
+  if (typeof t.dash !== 'string') t.dash = '#f7d774';
+  if (typeof t.dirt !== 'string') t.dirt = '#a8894f';
+  if (typeof m.width !== 'number') m.width = 230;
+  if (typeof m.laps !== 'number' || m.laps < 1) m.laps = 2;
+  if (typeof m.limit !== 'number') m.limit = 240;
+  if (typeof m.seed !== 'number') m.seed = 12345;
+  if (!m.ctrl || m.ctrl.length < 3) m.ctrl = [[0,0],[800,-100],[1200,500],[600,900],[-200,600]];
+  return m;
+}
+
 function buildScenery(track, map) {
+  map = normalizeMap(map);
   var rnd = mulberry32(map.seed);
   var items = [], patches = [], fields = [], waters = [], landmarks = [];
   var pts = track.pts, n = track.n, hw = track.hw, B = track.bounds;
@@ -244,8 +287,8 @@ function buildScenery(track, map) {
       }
       if (i % 9 === 0) {
         var o2 = hw + 16;
-        var deco = map.id === 'desert' ? 'rocksmall' : map.id === 'beach' ? 'buoy' : map.id === 'snow' ? 'snowpost' : 'post';
-        items.push({ x: p.x + p.nx * o2 * side, y: p.y + p.ny * o2 * side, kind: deco, sc: 1, rot: p.ang, v: rnd() });
+        // 路缘装饰由地图配置决定，不再按 id 写死
+        items.push({ x: p.x + p.nx * o2 * side, y: p.y + p.ny * o2 * side, kind: map.decor.curb, sc: 1, rot: p.ang, v: rnd() });
       }
     }
     if (rnd() < 0.05 * map.decor.rocks) {
@@ -253,7 +296,7 @@ function buildScenery(track, map) {
       items.push({ x: p.x + p.nx * ro * rs, y: p.y + p.ny * ro * rs, kind: 'rock', sc: 1 + rnd() * 2.2, rot: rnd() * TAU, v: rnd() });
     }
   }
-  var fill = map.id === 'rain' ? 420 : map.id === 'snow' ? 380 : map.id === 'plain' ? 300 : 200;
+  var fill = map.decor.fill;
   for (i = 0; i < fill; i++) {
     x = lerp(B.minX, B.maxX, rnd()); y = lerp(B.minY, B.maxY, rnd());
     if (!awayFromRoad(x, y, hw + 120)) continue;

@@ -177,7 +177,8 @@ function drawTree(c, kind, sc, v, theme) {
     var rs = kind === 'rock' ? 1 : 0.42;
     c.scale(rs, rs);
     c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(5, 10, 24, 13, 0, 0, TAU); c.fill();
-    var snowRock = theme.bg === '#dfe9f4';
+    // 是否雪地岩石由配置标记决定，不再靠主题背景色反推（避免改色号后效果静默丢失）
+    var snowRock = !!(theme && theme.ice);
     c.fillStyle = theme.bg === '#d9a441' ? '#b08a52' : snowRock ? '#8fa0b5' : '#7c8794';
     c.beginPath(); c.moveTo(-22, 10); c.lineTo(-14, -14); c.lineTo(4, -20); c.lineTo(20, -6); c.lineTo(16, 12); c.closePath(); c.fill();
     c.fillStyle = snowRock ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.18)';
@@ -238,6 +239,16 @@ function drawTree(c, kind, sc, v, theme) {
     c.fillStyle = '#f4f8fc'; roundRect(c, -4, -14, 8, 19, 4); c.fill();
     c.fillStyle = '#e04b4b'; c.fillRect(-4, -8, 8, 5);
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, -14, 4.4, 0, TAU); c.fill();
+  } else {
+    // 兜底：未登记的景物类型画成灰色占位块并告警，
+    // 这样拼错名称时能立刻看见，而不是静默什么都不画。
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('[sprites] 未登记的植被类型: ' + kind);
+    }
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(4, 6, 14, 8, 0, 0, TAU); c.fill();
+    c.fillStyle = '#8d94a0'; roundRect(c, -10, -22, 20, 28, 5); c.fill();
+    c.fillStyle = '#ffd166';
+    c.beginPath(); c.moveTo(0, -18); c.lineTo(4, -10); c.lineTo(-4, -10); c.closePath(); c.fill();
   }
   c.restore();
 }
@@ -389,6 +400,15 @@ function drawLandmark(c, L) {
       c.beginPath(); c.moveTo(i * 24 - 5, -22); c.lineTo(i * 24, -8 + (i % 2 ? 4 : 0)); c.lineTo(i * 24 + 5, -22); c.closePath(); c.fill();
     }
     c.fillStyle = '#f6fbff'; roundRect(c, -64, -48, 128, 7, 3); c.fill();
+  } else {
+    // 兜底：未登记的地标画成带感叹号的灰色占位建筑并告警
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('[sprites] 未登记的地标类型: ' + k);
+    }
+    c.fillStyle = '#8d94a0'; roundRect(c, -46, -46, 92, 82, 8); c.fill();
+    c.fillStyle = '#5f6673'; roundRect(c, -46, -46, 92, 14, 8); c.fill();
+    c.fillStyle = '#ffd166';
+    c.beginPath(); c.moveTo(0, -22); c.lineTo(8, -2); c.lineTo(-8, -2); c.closePath(); c.fill();
   }
   c.restore();
 }

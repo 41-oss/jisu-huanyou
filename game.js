@@ -443,15 +443,17 @@ function renderWorld() {
       var f = obj.field;
       if (dist2(f.x, f.y, cam.x, cam.y) > vr2 + f.w * f.w) continue;
       ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
-      if (map.id === 'desert') {
+      // 地块样式由地图配置 fieldStyle 决定，新增地图无需改代码
+      var fstyle = map.decor.fieldStyle;
+      if (fstyle === 'dune') {
         ctx.fillStyle = 'rgba(255,235,190,.35)';
         ctx.beginPath(); ctx.ellipse(0, 0, f.w / 2, f.h / 2, 0, 0, TAU); ctx.fill();
         ctx.strokeStyle = 'rgba(170,120,50,.25)'; ctx.lineWidth = 3;
         for (var fi = 1; fi < 4; fi++) { ctx.beginPath(); ctx.ellipse(0, 0, f.w / 2 * fi / 4, f.h / 2 * fi / 4, 0, 0, TAU); ctx.stroke(); }
-      } else if (map.id === 'beach') {
+      } else if (fstyle === 'sand') {
         ctx.fillStyle = 'rgba(255,255,255,.28)';
         ctx.beginPath(); ctx.ellipse(0, 0, f.w / 2, f.h / 2, 0, 0, TAU); ctx.fill();
-      } else if (map.id === 'snow') {
+      } else if (fstyle === 'snow') {
         ctx.fillStyle = 'rgba(255,255,255,.5)';
         ctx.beginPath(); ctx.ellipse(0, 0, f.w / 2, f.h / 2, 0, 0, TAU); ctx.fill();
         ctx.strokeStyle = 'rgba(160,190,225,.35)'; ctx.lineWidth = 2.5;
@@ -462,7 +464,7 @@ function renderWorld() {
           ctx.stroke();
         }
       } else {
-        ctx.fillStyle = map.id === 'rain' ? 'rgba(30,90,55,.5)' : (f.v > .5 ? 'rgba(196,178,74,.55)' : 'rgba(120,170,70,.5)');
+        ctx.fillStyle = fstyle === 'swamp' ? 'rgba(30,90,55,.5)' : (f.v > .5 ? 'rgba(196,178,74,.55)' : 'rgba(120,170,70,.5)');
         roundRect(ctx, -f.w / 2, -f.h / 2, f.w, f.h, 18); ctx.fill();
         ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 3;
         for (var fy = -f.h / 2 + 16; fy < f.h / 2; fy += 22) { ctx.beginPath(); ctx.moveTo(-f.w / 2 + 6, fy); ctx.lineTo(f.w / 2 - 6, fy); ctx.stroke(); }
@@ -479,13 +481,14 @@ function renderWorld() {
       var w = obj.water;
       if (dist2(w.x, w.y, cam.x, cam.y) > vr2 + w.rx * w.rx * 1.4) continue;
       ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.rot);
-      ctx.fillStyle = map.id === 'beach' ? '#2fa8d8' : map.id === 'rain' ? '#2b6f6a' : map.id === 'desert' ? '#3f8f9e' : map.id === 'snow' ? '#a9cfe8' : '#3f7fbf';
+      // 水体颜色与冰面细节由地图配置决定，不再按 id 写死
+      ctx.fillStyle = map.decor.waterColor;
       ctx.beginPath(); ctx.ellipse(0, 0, w.rx, w.ry, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.18)';
       ctx.beginPath(); ctx.ellipse(-w.rx * .2, -w.ry * .25, w.rx * .55, w.ry * .3, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = map.id === 'beach' ? 'rgba(255,255,255,.6)' : 'rgba(220,240,255,.35)';
+      ctx.strokeStyle = map.decor.waterEdge;
       ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, 0, w.rx - 3, w.ry - 3, 0, 0, TAU); ctx.stroke();
-      if (map.id === 'snow') {
+      if (map.decor.ice) {
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(-w.rx * .5, -w.ry * .1); ctx.lineTo(-w.rx * .1, w.ry * .15); ctx.lineTo(w.rx * .3, -w.ry * .2); ctx.lineTo(w.rx * .55, w.ry * .1); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-w.rx * .1, w.ry * .15); ctx.lineTo(w.rx * .05, w.ry * .5); ctx.stroke();
