@@ -14,9 +14,8 @@ var touchOwner = {};
 var hitZones = [];
 // 本帧产生的点击事件（一次性消费）
 var taps = [];
-// identifier -> {zoneId, startX, startY, moved}
+// identifier -> {tap, x, y, moved, scrollId, lastX}
 var pressTrack = {};
-var scrollTrack = {};
 
 function resetState() {
   state.left = state.right = state.gas = state.brake = state.drift = state.nitro = false;
@@ -49,38 +48,59 @@ function recomputeHold() {
   }
 }
 
+// 查找包含该点的滚动容器。
+// 卡片的点击区后加入、在命中判定中优先，会把下方的滑动容器完全遮住；
+// 因此滑动必须单独查询，不能依赖 zoneAt 的返回值。
+function scrollContainerAt(x, y) {
+  for (var i = hitZones.length - 1; i >= 0; i--) {
+    var z = hitZones[i];
+    if (!z.scroll) continue;
+    if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return z;
+  }
+  return null;
+}
+
 function onTouchStart(e) {
   var list = e.changedTouches || [];
   for (var i = 0; i < list.length; i++) {
     var t = list[i];
     var x = t.clientX, y = t.clientY;
     var z = zoneAt(x, y);
-    if (!z) continue;
-    if (z.hold) {
+    // 按住类按钮（驾驶操作）立即生效，优先级最高
+    if (z && z.hold) {
       touchOwner[t.identifier] = z.hold;
       recomputeHold();
-    } else if (z.scroll) {
-      scrollTrack[t.identifier] = { id: z.scroll, lastX: x, lastY: y };
-    } else if (z.tap) {
-      pressTrack[t.identifier] = { tap: z.tap, x: x, y: y, moved: false };
+      continue;
+    }
+    // 其余情况：先登记，等移动后再决定是「点击」还是「滑动」。
+    // 这样按在卡片上既可以点选，也可以拖动列表。
+    var sc = z && z.scroll ? z : scrollContainerAt(x, y);
+    if ((z && z.tap) || sc) {
+      pressTrack[t.identifier] = {
+        tap: (z && z.tap) ? z.tap : null,
+        x: x, y: y, moved: false,
+        scrollId: sc ? sc.scroll : null,
+        lastX: x
+      };
     }
   }
 }
+
+var MOVE_THRESHOLD = 8; // 超过该像素位移即判定为滑动，取消点击
 
 function onTouchMove(e) {
   var list = e.changedTouches || [];
   for (var i = 0; i < list.length; i++) {
     var t = list[i];
-    var sc = scrollTrack[t.identifier];
-    if (sc) {
-      var dx = t.clientX - sc.lastX, dy = t.clientY - sc.lastY;
-      sc.lastX = t.clientX; sc.lastY = t.clientY;
-      if (scrollHandler) scrollHandler(sc.id, dx, dy);
-      continue;
-    }
     var pr = pressTrack[t.identifier];
-    if (pr) {
-      if (Math.abs(t.clientX - pr.x) > 14 || Math.abs(t.clientY - pr.y) > 14) pr.moved = true;
+    if (!pr) continue;
+    if (!pr.moved && (Math.abs(t.clientX - pr.x) > MOVE_THRESHOLD || Math.abs(t.clientY - pr.y) > MOVE_THRESHOLD)) {
+      pr.moved = true; // 判定为滑动，本次按下不再算点击
+    }
+    if (pr.moved && pr.scrollId) {
+      var dx = t.clientX - pr.lastX;
+      pr.lastX = t.clientX;
+      if (scrollHandler) scrollHandler(pr.scrollId, dx);
     }
     // hold 类按钮不做区域校验：滑出仍保持按下，这是刻意的操控设计
   }
@@ -94,10 +114,10 @@ function onTouchEnd(e) {
       delete touchOwner[t.identifier];
       recomputeHold();
     }
-    if (scrollTrack[t.identifier]) delete scrollTrack[t.identifier];
     var pr = pressTrack[t.identifier];
     if (pr) {
-      if (!pr.moved) taps.push(pr.tap);
+      // 只有未发生位移才视为点击；拖动过列表就不触发选车选图
+      if (!pr.moved && pr.tap) taps.push(pr.tap);
       delete pressTrack[t.identifier];
     }
   }
@@ -108,7 +128,6 @@ function onTouchCancel(e) {
   for (var i = 0; i < list.length; i++) {
     var id = list[i].identifier;
     if (Object.prototype.hasOwnProperty.call(touchOwner, id)) delete touchOwner[id];
-    if (scrollTrack[id]) delete scrollTrack[id];
     if (pressTrack[id]) delete pressTrack[id];
   }
   recomputeHold();

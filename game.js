@@ -685,6 +685,23 @@ function drawMenu(zones) {
     zones.push({ x: cx, y: y, w: carW, h: carH, tap: 'car:' + i });
   }
   ctx.restore();
+  // 左右滑动提示：有溢出时才显示，箭头随滚动位置变化
+  if (maxCarScroll > 0) {
+    var fadeW = 44 * U;
+    var fgr = ctx.createLinearGradient(VW - fadeW, 0, VW, 0);
+    fgr.addColorStop(0, 'rgba(4,7,14,0)'); fgr.addColorStop(1, 'rgba(4,7,14,.9)');
+    ctx.fillStyle = fgr; ctx.fillRect(VW - fadeW, y, fadeW, carH);
+    var atEnd = G.carScroll >= maxCarScroll - 2;
+    ctx.globalAlpha = atEnd ? .3 : .95;
+    txt('▶', VW - 20 * U, y + carH / 2, 17 * U, '#8fdcff', 'center', 800);
+    ctx.globalAlpha = 1;
+    if (G.carScroll > 2) {
+      var fgl = ctx.createLinearGradient(pad * 0.4, 0, pad * 0.4 + fadeW, 0);
+      fgl.addColorStop(0, 'rgba(4,7,14,.9)'); fgl.addColorStop(1, 'rgba(4,7,14,0)');
+      ctx.fillStyle = fgl; ctx.fillRect(pad * 0.4, y, fadeW, carH);
+      txt('◀', pad * 0.4 + 20 * U, y + carH / 2, 17 * U, '#8fdcff', 'center', 800);
+    }
+  }
   y += carH + 8 * U;
 
   // 选图条
@@ -1013,8 +1030,9 @@ function handleTaps() {
 
 IN.onScroll(function (id, dx) {
   if (G.state !== 'menu') return;
-  if (id === 'cars') G.carScroll -= dx;
-  else if (id === 'maps') G.mapScroll -= dx;
+  // 手指右移(dx>0)时列表内容应左移，故减去位移；带一点阻尼避免过冲
+  if (id === 'cars') G.carScroll -= dx * 1.15;
+  else if (id === 'maps') G.mapScroll -= dx * 1.15;
 });
 
 /* SECTION: loop */
