@@ -628,8 +628,10 @@ function stars(n) { var s = ''; for (var i = 0; i < 3; i++) s += i < n ? '★' :
 function drawMenu(zones) {
   ctx.fillStyle = 'rgba(4,7,14,.78)';
   ctx.fillRect(0, 0, VW, VH);
-  var pad = 14 * U;
-  var y = pad * 0.7;
+  // 左右统一留白：屏幕两侧各留出约 5.5% 宽度（并保证最小像素），
+  // 让标题、卡片、底部按钮都不贴边，视觉更舒展，也避开圆角屏裁切。
+  var pad = Math.max(24 * U, VW * 0.055);
+  var y = pad * 0.6;
   // 标题行
   var tg = ctx.createLinearGradient(pad, 0, pad + 240 * U, 0);
   tg.addColorStop(0, '#7ee8ff'); tg.addColorStop(.5, '#7aa2ff'); tg.addColorStop(1, '#c98bff');
@@ -649,14 +651,16 @@ function drawMenu(zones) {
   txt('选择座驾（左右滑动）', pad, y + 7 * U, 11 * U, '#8fa6c6', 'left', 700);
   y += 16 * U;
   var carH = 108 * U, carW = 148 * U, gap = 10 * U;
+  var carViewX = pad, carViewW = VW - pad * 2;
   var carsTotal = CARS.length * (carW + gap) - gap;
-  var maxCarScroll = Math.max(0, carsTotal - (VW - pad * 2));
+  var maxCarScroll = Math.max(0, carsTotal - carViewW);
   G.carScroll = clamp(G.carScroll, 0, maxCarScroll);
-  zones.push({ x: 0, y: y, w: VW, h: carH, scroll: 'cars' });
+  // 滑动热区只在留白内侧生效，两侧留白不响应拖动
+  zones.push({ x: carViewX, y: y, w: carViewW, h: carH, scroll: 'cars' });
   ctx.save();
-  ctx.beginPath(); ctx.rect(pad * 0.4, y, VW - pad * 0.8, carH); ctx.clip();
+  ctx.beginPath(); ctx.rect(carViewX, y, carViewW, carH); ctx.clip();
   for (var i = 0; i < CARS.length; i++) {
-    var cx = pad - G.carScroll + i * (carW + gap);
+    var cx = carViewX - G.carScroll + i * (carW + gap);
     if (cx + carW < 0 || cx > VW) continue;
     var sel = i === save.car;
     ctx.fillStyle = sel ? 'rgba(60,160,255,.18)' : 'rgba(255,255,255,.05)';
@@ -685,21 +689,21 @@ function drawMenu(zones) {
     zones.push({ x: cx, y: y, w: carW, h: carH, tap: 'car:' + i });
   }
   ctx.restore();
-  // 左右滑动提示：有溢出时才显示，箭头随滚动位置变化
+  // 左右滑动提示：贴住留白边界绘制，遮罩只覆盖卡片区，不压到留白外侧
   if (maxCarScroll > 0) {
     var fadeW = 44 * U;
-    var fgr = ctx.createLinearGradient(VW - fadeW, 0, VW, 0);
+    var fgr = ctx.createLinearGradient(carViewX + carViewW - fadeW, 0, carViewX + carViewW, 0);
     fgr.addColorStop(0, 'rgba(4,7,14,0)'); fgr.addColorStop(1, 'rgba(4,7,14,.9)');
-    ctx.fillStyle = fgr; ctx.fillRect(VW - fadeW, y, fadeW, carH);
+    ctx.fillStyle = fgr; ctx.fillRect(carViewX + carViewW - fadeW, y, fadeW, carH);
     var atEnd = G.carScroll >= maxCarScroll - 2;
     ctx.globalAlpha = atEnd ? .3 : .95;
-    txt('▶', VW - 20 * U, y + carH / 2, 17 * U, '#8fdcff', 'center', 800);
+    txt('▶', carViewX + carViewW - 18 * U, y + carH / 2, 17 * U, '#8fdcff', 'center', 800);
     ctx.globalAlpha = 1;
     if (G.carScroll > 2) {
-      var fgl = ctx.createLinearGradient(pad * 0.4, 0, pad * 0.4 + fadeW, 0);
+      var fgl = ctx.createLinearGradient(carViewX, 0, carViewX + fadeW, 0);
       fgl.addColorStop(0, 'rgba(4,7,14,.9)'); fgl.addColorStop(1, 'rgba(4,7,14,0)');
-      ctx.fillStyle = fgl; ctx.fillRect(pad * 0.4, y, fadeW, carH);
-      txt('◀', pad * 0.4 + 20 * U, y + carH / 2, 17 * U, '#8fdcff', 'center', 800);
+      ctx.fillStyle = fgl; ctx.fillRect(carViewX, y, fadeW, carH);
+      txt('◀', carViewX + 18 * U, y + carH / 2, 17 * U, '#8fdcff', 'center', 800);
     }
   }
   y += carH + 8 * U;
@@ -709,13 +713,13 @@ function drawMenu(zones) {
   y += 16 * U;
   var mapH = 100 * U, mapW = 196 * U;
   var mapsTotal = MAPS.length * (mapW + gap) - gap;
-  var maxMapScroll = Math.max(0, mapsTotal - (VW - pad * 2));
+  var maxMapScroll = Math.max(0, mapsTotal - carViewW);
   G.mapScroll = clamp(G.mapScroll, 0, maxMapScroll);
-  zones.push({ x: 0, y: y, w: VW, h: mapH, scroll: 'maps' });
+  zones.push({ x: carViewX, y: y, w: carViewW, h: mapH, scroll: 'maps' });
   ctx.save();
-  ctx.beginPath(); ctx.rect(pad * 0.4, y, VW - pad * 0.8, mapH); ctx.clip();
+  ctx.beginPath(); ctx.rect(carViewX, y, carViewW, mapH); ctx.clip();
   for (i = 0; i < MAPS.length; i++) {
-    var mx = pad - G.mapScroll + i * (mapW + gap);
+    var mx = carViewX - G.mapScroll + i * (mapW + gap);
     if (mx + mapW < 0 || mx > VW) continue;
     var locked = i >= save.unlocked;
     var msel = i === save.map;
@@ -745,9 +749,22 @@ function drawMenu(zones) {
   // 底部操作行
   var startW = 170 * U, startH = 42 * U;
   button(zones, 'start', pad, y, startW, startH, '开始比赛', true);
-  txt('已解锁 ' + save.unlocked + '/' + MAPS.length + ' 关 · 进度保存在本机', pad + startW + 14 * U, y + startH / 2, 11 * U, '#8fa6c6', 'left', 600);
-  // 合规提示（审核要素）
-  txt('适龄提示：8+ ｜ 适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。', VW - pad, y + startH / 2, 9.5 * U, '#6d7f99', 'right', 600);
+  var infoX = pad + startW + 14 * U;
+  var infoMaxW = VW - pad - infoX;
+  var progText = '已解锁 ' + save.unlocked + '/' + MAPS.length + ' 关 · 进度保存在本机';
+  ctx.font = '600 ' + Math.round(11 * U) + 'px sans-serif';
+  var progW = ctx.measureText(progText).width;
+  var noticeText = '适龄提示：8+ ｜ 适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。';
+  ctx.font = '600 ' + Math.round(9.5 * U) + 'px sans-serif';
+  var noticeW = ctx.measureText(noticeText).width;
+  if (progW + noticeW + 24 * U <= infoMaxW) {
+    txt(progText, infoX, y + startH / 2, 11 * U, '#8fa6c6', 'left', 600);
+    txt(noticeText, VW - pad, y + startH / 2, 9.5 * U, '#6d7f99', 'right', 600);
+  } else {
+    // 窄屏放不下时，合规提示独占下方一行居中，保证文字完整可读
+    txt(progText, infoX, y + startH / 2, 11 * U, '#8fa6c6', 'left', 600);
+    txt(noticeText, VW / 2, y + startH + 13 * U, 9 * U, '#6d7f99', 'center', 600);
+  }
 }
 
 /* SECTION: ui-help */
