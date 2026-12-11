@@ -11,8 +11,8 @@
 2. 在项目入口页，左侧分类点 **「小游戏」**（不是「小程序」）。
 3. 点「导入」→ 目录选择本文件夹（含 `game.json` 的这一层）。
 4. 后端服务选 **「不使用云服务」**，点「创建」。
-   - 工具会自动分配一个有效 AppID 并写入 `project.config.json`；
-   - 注册好个人主体小游戏账号后，再把 `appid` 换成你自己的。
+   - 工具会自动分配一个有效 AppID 并写入配置文件；
+   - 注册好个人主体小游戏账号后，把 `appid` 填进 `project.private.config.json`（该文件不入库）。
 5. 弹出信任提示时点「信任并运行」。
 6. 若此时仍报 `app.json 未找到`，说明项目被按小程序模式缓存了。执行一次：
    ```
@@ -41,7 +41,8 @@
 ```
 game.js                 入口：物理、圈数、摄像机、渲染、全部 Canvas 界面、状态机
 game.json               横屏配置 deviceOrientation=landscape
-project.config.json     工具项目配置（改 appid 在这里）
+project.config.json     工具项目配置（公共，appid 留空）
+project.private.config.json  本地私有配置（填真实 appid，不入库）
 js/
   platform.js           wx API 适配：canvas / 存档 / 生命周期 / 音频 / 震动 / DPR
   data.js               6 车型 + 5 地图 + 样条赛道 + 检查点 + 景物布局与渲染分桶
