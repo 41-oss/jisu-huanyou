@@ -25,6 +25,8 @@ save.unlocked = clamp(save.unlocked | 0, 1, MAPS.length);
 if (save.map >= save.unlocked) save.map = save.unlocked - 1;
 plat.setSoundOn(save.sound !== false);
 plat.preloadAudio();
+plat.initBGM();
+plat.playBGM('menu');
 
 var G = {
   state: 'menu',            // menu | help | countdown | racing | paused | result
@@ -170,6 +172,7 @@ function startRace(mapIdx, carIdx) {
   G.toasts.length = 0;
   G.state = 'countdown';
   IN.resetState();
+  plat.playBGM('race');
 }
 
 function pauseGame() {
@@ -177,16 +180,19 @@ function pauseGame() {
   G.pausedFrom = G.state;
   G.state = 'paused';
   IN.resetState();
+  plat.pauseBGM();
 }
 function resumeGame() {
   if (G.state !== 'paused') return;
   G.state = G.pausedFrom || 'racing';
+  plat.resumeBGM();
 }
 function toMenu() {
   G.state = 'menu';
   IN.resetState();
   G.toasts.length = 0;
   ensureWorld(save.map);
+  plat.playBGM('menu');
 }
 
 function finishRace(win) {
@@ -215,8 +221,13 @@ function finishRace(win) {
 /* SECTION: lifecycle */
 plat.onHide(function () {
   if (G.state === 'racing' || G.state === 'countdown') pauseGame();
+  else plat.pauseBGM();
 });
-plat.onShow(function () { /* 停留在暂停界面，等玩家手动继续，避免切回即撞 */ });
+plat.onShow(function () {
+  // 留在暂停界面，等玩家手动继续；音乐按当前状态恢复
+  if (G.state === 'paused') { /* 等待玩家点继续 */ }
+  else plat.resumeBGM();
+});
 
 /* SECTION: physics */
 function stepCar(dt) {
@@ -1081,7 +1092,11 @@ function frame() {
   if (dt > 0.05) dt = 0.05;
   if (dt <= 0) return;
   G.time += dt;
+  var prevSound = save.sound;
   handleTaps();
+  if (save.sound !== prevSound) {
+    if (save.sound) plat.resumeBGM(); else plat.pauseBGM();
+  }
 
   var zones = [];
   if (G.state === 'countdown') {

@@ -149,7 +149,11 @@ var AUDIO_ENABLED = false;
 var audioPool = {};
 var soundOn = true;
 
-function setSoundOn(v) { soundOn = !!v; }
+function setSoundOn(v) {
+  soundOn = !!v;
+  if (!soundOn) pauseBGM();
+  else resumeBGM();
+}
 
 function preloadAudio() {
   if (!AUDIO_ENABLED) return;
@@ -171,6 +175,68 @@ function playSound(name) {
   try { a.stop(); a.play(); } catch (e) { /* 忽略 */ }
 }
 
+/* SECTION: bgm
+ * 背景音乐：主菜单与闯关各一首，循环播放。
+ * 音频按 32kHz / 48kbps 压缩，两首合计约 380KB，仍在主包 4MB 限制之内。
+ * 任何一步失败都静默跳过，绝不阻塞游戏。
+ */
+var BGM_LIST = { menu: 'audio/menu.m4a', race: 'audio/race.m4a' };
+var BGM_VOLUME = 0.55;
+var bgmPool = {};
+var bgmCurrent = '';
+var bgmWant = '';
+
+function initBGM() {
+  for (var k in BGM_LIST) {
+    if (!Object.prototype.hasOwnProperty.call(BGM_LIST, k)) continue;
+    try {
+      var a = wx.createInnerAudioContext();
+      a.src = BGM_LIST[k];
+      a.loop = true;
+      a.volume = BGM_VOLUME;
+      a.autoplay = false;
+      bgmPool[k] = a;
+    } catch (e) { /* 不支持时忽略 */ }
+  }
+}
+
+function stopBGM() {
+  for (var k in bgmPool) {
+    try { bgmPool[k].stop(); } catch (e) { /* 忽略 */ }
+  }
+  bgmCurrent = '';
+}
+
+// 切换曲目：同名曲目正在播放时不打断，避免暂停恢复时重头开始
+function playBGM(name) {
+  bgmWant = name;
+  if (!soundOn) { stopBGM(); return; }
+  var a = bgmPool[name];
+  if (!a) return;
+  if (bgmCurrent === name) {
+    try { a.play(); } catch (e) { /* 忽略 */ }
+    return;
+  }
+  stopBGM();
+  bgmCurrent = name;
+  try { a.seek(0); a.play(); } catch (e) { /* 忽略 */ }
+}
+
+function pauseBGM() {
+  if (!bgmCurrent) return;
+  var a = bgmPool[bgmCurrent];
+  if (!a) return;
+  try { a.pause(); } catch (e) { /* 忽略 */ }
+}
+
+function resumeBGM() {
+  if (!soundOn || !bgmWant) return;
+  var a = bgmPool[bgmWant];
+  if (!a) return;
+  if (bgmCurrent !== bgmWant) { playBGM(bgmWant); return; }
+  try { a.play(); } catch (e) { /* 忽略 */ }
+}
+
 // 轻微震动反馈：替代原版撞车震屏之外的触感（本版本无障碍物，仅用于过线与氮气）
 function vibrate(short) {
   try {
@@ -190,6 +256,11 @@ module.exports = {
   onResize: onResize,
   readCapsule: readCapsule,
   setSoundOn: setSoundOn,
+  initBGM: initBGM,
+  playBGM: playBGM,
+  pauseBGM: pauseBGM,
+  resumeBGM: resumeBGM,
+  stopBGM: stopBGM,
   preloadAudio: preloadAudio,
   playSound: playSound,
   vibrate: vibrate
